@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useAnimation } from "framer-motion";
+import { siteConfig } from "~/config";
 import { useLanguage } from "~/hooks/use-language";
 import { RiseIn } from "~/components/section-reveal";
 import { Github, Send } from "lucide-react";
@@ -382,8 +383,8 @@ export function HeroSection() {
         <RiseIn index={0}>
           <motion.img
             ref={avatarRef}
-            src="/images/avatar.jpg"
-            alt="Ikaleio"
+            src={siteConfig.avatar}
+            alt={t("heroName")}
             className="relative z-[9999] h-28 w-28 cursor-pointer rounded-full border-2 border-border object-cover shadow-lg select-none"
             whileHover={easterEggActive ? undefined : { scale: 1.05 }}
             animate={avatarControls}
@@ -437,7 +438,7 @@ export function HeroSection() {
         <RiseIn index={5} className="flex gap-3 pt-2">
           <motion.a
             data-smash-target
-            href="https://github.com/Ikaleio"
+            href={siteConfig.github.url}
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"
@@ -450,7 +451,7 @@ export function HeroSection() {
           </motion.a>
           <motion.a
             data-smash-target
-            href="https://t.me/Ikaleio"
+            href={siteConfig.telegram.url}
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"

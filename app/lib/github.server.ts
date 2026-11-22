@@ -1,3 +1,5 @@
+import { siteConfig } from "~/config";
+
 export interface GitHubRepo {
   name: string;
   description: string | null;
@@ -24,9 +26,9 @@ interface PinnedReposResponse {
 }
 
 const PINNED_REPOS_QUERY = `
-  query {
-    user(login: "Ikaleio") {
-      pinnedItems(first: 6, types: REPOSITORY) {
+  query PinnedRepos($login: String!, $limit: Int!) {
+    user(login: $login) {
+      pinnedItems(first: $limit, types: REPOSITORY) {
         nodes {
           ... on Repository {
             name
@@ -40,8 +42,6 @@ const PINNED_REPOS_QUERY = `
     }
   }
 `;
-
-const CACHE_TTL_MS = 60 * 60 * 1000;
 
 let cache: { repos: GitHubRepo[]; expiresAt: number } | null = null;
 
@@ -63,7 +63,13 @@ export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
         "Content-Type": "application/json",
         "User-Agent": "ikaleio-homepage",
       },
-      body: JSON.stringify({ query: PINNED_REPOS_QUERY }),
+      body: JSON.stringify({
+        query: PINNED_REPOS_QUERY,
+        variables: {
+          login: siteConfig.github.username,
+          limit: siteConfig.projects.limit,
+        },
+      }),
     });
 
     if (!res.ok) {
@@ -84,7 +90,10 @@ export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
       stars: repo.stargazerCount,
       language: repo.primaryLanguage,
     }));
-    cache = { repos, expiresAt: Date.now() + CACHE_TTL_MS };
+    cache = {
+      repos,
+      expiresAt: Date.now() + siteConfig.projects.cacheTtlMs,
+    };
     return repos;
   } catch (error) {
     console.error("Failed to fetch pinned repositories:", error);

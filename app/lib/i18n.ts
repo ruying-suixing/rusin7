@@ -1,3 +1,5 @@
+import { siteConfig } from "~/config";
+
 export type Language = "zh" | "en";
 
 export const defaultLanguage: Language = "zh";
@@ -16,12 +18,15 @@ export function parseLanguageCookie(cookieHeader: string | null): Language {
 
 export const translations = {
   zh: {
-    heroName: "Ikaleio",
+    heroName: siteConfig.name.zh,
     heroTitle: "学生 / 独立开发者",
-    heroBio: "来自中国的大学生，前 OIer，具有全栈开发和运维经验。",
+    heroBio: "来自中国的初中生，OIer，喜欢开发网站。",
     heroStack: "TypeScript / React / Bun / Docker / Python",
     projectsTitle: "项目",
     projectsSubtitle: "近期开源项目",
+    websitesTitle: "网站",
+    websitesSubtitle: "常用的站点与作品",
+    websiteRecommended: "推荐",
     contactTitle: "联系我",
     contactSubtitle: "欢迎通过以下方式找到我",
     contactGithub: "GitHub",
@@ -30,13 +35,16 @@ export const translations = {
     madeWith: "用 ❤ 构建",
   },
   en: {
-    heroName: "Ikaleio",
+    heroName: siteConfig.name.en,
     heroTitle: "Student / Indie Developer",
     heroBio:
-      "A college student from China. Former OIer with full-stack development and DevOps experience.",
+      "A middle school student from China, an OIer who loves web development.",
     heroStack: "TypeScript / React / Bun / Docker / Python",
     projectsTitle: "Projects",
     projectsSubtitle: "Recent open-source work",
+    websitesTitle: "Websites",
+    websitesSubtitle: "Sites and work I use often",
+    websiteRecommended: "Featured",
     contactTitle: "Contact",
     contactSubtitle: "Feel free to reach out",
     contactGithub: "GitHub",

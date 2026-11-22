@@ -1,4 +1,5 @@
 import { motion, useScroll, useTransform } from "framer-motion";
+import { siteConfig } from "~/config";
 import { useTheme } from "~/hooks/use-theme";
 import { useLanguage } from "~/hooks/use-language";
 import { Sun, Moon, Languages } from "lucide-react";
@@ -29,7 +30,7 @@ export function NavHeader() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30, delay: 0.5 }}
       >
-        Ikaleio
+        {siteConfig.nav.label[language]}
       </motion.span>
 
       {/* Controls */}

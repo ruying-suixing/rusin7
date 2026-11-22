@@ -1,4 +1,32 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import express from "express";
+
+// Load local secrets from the git-ignored .env file before Vite starts.
+// Existing shell environment variables take precedence.
+function loadEnvFile(file) {
+  if (!fs.existsSync(file)) return;
+
+  for (const line of fs
+    .readFileSync(file, "utf8")
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([\w.-]+)\s*=\s*(.*?)\s*$/);
+    if (!match) continue;
+
+    const [, key, rawValue] = match;
+    if (process.env[key] !== undefined) continue;
+
+    const quoted =
+      (rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+      (rawValue.startsWith("'") && rawValue.endsWith("'"));
+    process.env[key] = quoted
+      ? rawValue.slice(1, -1)
+      : rawValue.replace(/\s+#.*$/, "");
+  }
+}
+
+loadEnvFile(fileURLToPath(new URL(".env", import.meta.url)));
 
 const PORT = Number.parseInt(process.env.PORT || "3000");
 

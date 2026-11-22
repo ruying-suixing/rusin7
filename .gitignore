@@ -8,7 +8,10 @@
 # Vercel
 /.vercel/
 .vercel
+
+# Local environment (keep the example committed)
 .env*
+!.env.example
 
 # Playwright MCP debug artifacts
 /.playwright-mcp/

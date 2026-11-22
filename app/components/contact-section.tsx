@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { siteConfig } from "~/config";
 import { useLanguage } from "~/hooks/use-language";
 import { SectionReveal, RevealItem } from "~/components/section-reveal";
 import { Github, Send, Mail } from "lucide-react";
@@ -10,17 +11,17 @@ export function ContactSection() {
     {
       icon: Github,
       label: t("contactGithub"),
-      href: "https://github.com/Ikaleio",
+      href: siteConfig.github.url,
     },
     {
       icon: Send,
       label: t("contactTelegram"),
-      href: "https://t.me/Ikaleio",
+      href: siteConfig.telegram.url,
     },
     {
       icon: Mail,
       label: t("contactEmail"),
-      href: "mailto:me@ikale.io",
+      href: `mailto:${siteConfig.email}`,
     },
   ];
 
