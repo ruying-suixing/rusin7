@@ -1,3 +1,5 @@
+export type BackgroundMode = "isoline" | "dots";
+
 export const vertexShader = `#version 300 es
 in vec2 a_position;
 
@@ -6,15 +8,91 @@ void main() {
 }
 `;
 
-export const fragmentShader = `#version 300 es
+// 等高线场：用 fwidth 求等值线的屏幕空间距离，再做抗锯齿描线。
+// 移植自 lgzip-clone 首页的 IsolineField，保留像素级线条、指针推开与主题取色。
+export const isolineFragmentShader = `#version 300 es
 precision highp float;
 
 uniform vec2 u_resolution;
 uniform vec2 u_mouse;
+uniform vec2 u_spotlight;
+uniform float u_time;
+uniform float u_dpr;
+uniform float u_intensity;
+uniform vec2 u_focus;
+uniform float u_calm;
+uniform vec3 u_ink;
+uniform vec3 u_brand;
+
+out vec4 outputColor;
+
+float field(vec2 p, float t) {
+  vec2 q = p + 0.30 * vec2(sin(1.15 * p.y + 0.120 * t), sin(0.85 * p.x - 0.100 * t));
+  float f = 0.58 * q.y + 0.20 * q.x;
+  f += 0.36 * sin(0.92 * q.x + 0.50 * q.y + 0.080 * t);
+  f += 0.24 * sin(0.66 * q.x - 1.35 * q.y - 0.065 * t + 1.7);
+  f += 0.10 * sin(1.90 * q.x + 1.10 * q.y + 0.100 * t + 0.6);
+  return f;
+}
+
+void main() {
+  float px = u_dpr;
+  vec2 uv = gl_FragCoord.xy / u_resolution;
+  vec2 size = u_resolution / px / 180.0;
+  vec2 p = (uv - 0.5) * size;
+
+  // 项目/网站卡片悬停时，在指针周围轻微加密、提亮线条
+  vec2 toSpot = p - (u_spotlight - 0.5) * size;
+  float spot = u_spotlight.x > -0.5 ? exp(-dot(toSpot, toSpot) * 3.0) : 0.0;
+  float intensity = clamp(u_intensity + spot * 0.16, 0.0, 1.0);
+
+  // 靠近英雄区文字时，线条向中心聚拢并留白
+  vec2 toFocus = p - (u_focus - 0.5) * size;
+  float gather = smoothstep(0.2, 0.7, intensity);
+  p += toFocus * vec2(0.10, 0.55) * gather * exp(-dot(toFocus * vec2(0.32, 0.85), toFocus * vec2(0.32, 0.85)));
+
+  vec2 toPointer = p - (u_mouse - 0.5) * size;
+  p -= toPointer * 0.16 * exp(-dot(toPointer, toPointer) * 2.2);
+
+  float levels = 5.8 + 7.0 * intensity;
+  float v = field(p, u_time) * levels;
+
+  float slope = max(fwidth(v), 1e-5);
+  float distancePx = abs(fract(v + 0.5) - 0.5) / slope;
+  float line = 1.0 - smoothstep(0.5 * px - 0.5, 0.5 * px + 0.75, distancePx);
+  // 一阶距离在曲面平坦处会失效，让这些位置溶解掉
+  line *= smoothstep(0.003, 0.012, slope * px);
+
+  float tinted = 1.0 - step(0.5, mod(floor(v + 0.5) + 2.0, 9.0));
+  float lightInk = dot(u_ink, vec3(0.299, 0.587, 0.114));
+  // 暗色主题的墨色接近白色：单独提高线条透明度，避免等高线隐入背景
+  float darkField = smoothstep(0.5, 0.95, lightInk);
+  float inkAlpha = mix(0.085, 0.19, darkField);
+  float accentAlpha = mix(0.34, 0.58, darkField);
+  float alpha = line * mix(inkAlpha, accentAlpha, tinted);
+  alpha *= 1.0 + spot * 0.45;
+
+  vec2 fromText = ((uv - u_focus) * size - vec2(-0.5, 0.45)) / vec2(1.9, 0.85);
+  alpha *= 1.0 - u_calm * exp(-dot(fromText, fromText));
+
+  vec3 color = mix(u_ink, u_brand, tinted);
+  outputColor = vec4(color * alpha, alpha);
+}
+`;
+
+// 点阵场：simplex 噪声生成起伏，再用 4x4 Bayer 抖动压成点阵。
+export const dotsFragmentShader = `#version 300 es
+precision highp float;
+
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+uniform vec2 u_spotlight;
 uniform float u_time;
 uniform float u_darkMode;
 uniform float u_scroll;
-uniform vec2 u_spotlight;
+uniform vec3 u_ink;
+uniform vec3 u_brand;
+uniform vec3 u_background;
 
 out vec4 outputColor;
 
@@ -107,10 +185,8 @@ void main() {
   vec2 p = uv - 0.5;
   p.x *= u_resolution.x / max(u_resolution.y, 1.0);
 
-  vec3 dark = vec3(0.0235, 0.0235, 0.0275);
-  vec3 light = vec3(0.9686, 0.9686, 0.9725);
-  vec3 background = mix(light, dark, u_darkMode);
-  vec3 foreground = mix(dark, light, u_darkMode);
+  vec3 background = u_background;
+  vec3 foreground = u_ink;
 
   // Cursor interaction
   vec2 cursor = u_mouse - 0.5;
@@ -139,9 +215,8 @@ void main() {
   vec3 color = mix(background, foreground, dots * dotStrength);
 
   // Accent tint near cursor and spotlight
-  vec3 accent = vec3(0.388, 0.400, 0.945); // indigo
   float accentMix = (cursorField + spotField) * dots * 0.25;
-  color = mix(color, accent, accentMix);
+  color = mix(color, u_brand, accentMix);
 
   // Vignette
   float vignette = smoothstep(1.12, 0.30, length(p * vec2(0.70, 1.0)));

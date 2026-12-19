@@ -5,7 +5,7 @@ Ikaleio 的个人主页：React Router 7（构建时预渲染，全静态）+ Ta
 - 首页：Hero、GitHub 置顶项目、手动配置的网站、联系方式
 - 中英双语，静态 HTML 默认中文，客户端恢复 cookie 偏好
 - 明暗主题，首屏无闪烁
-- WebGL2 着色器背景，支持 reduced-motion 与移动端降帧
+- WebGL2 等高线 / 点阵背景（默认等高线，移植自 lgzip-clone 首页），右上角可切换，支持 reduced-motion 与移动端降帧
 
 ## 快速开始
 
@@ -146,9 +146,11 @@ export const siteConfig = {
 | 主色、背景、边框、圆角 | `app/app.css` 的 `:root` / `.dark` 变量，`tailwind.config.ts` 的映射 |
 | 地址栏颜色 | `app/hooks/use-theme.tsx` 的 `themeColors` + `public/manifest.webmanifest` |
 | 字体 | `tailwind.config.ts` 的 `fontFamily` + `app/root.tsx` 的 Google Fonts 链接 |
-| 背景着色器配色/性能 | `app/lib/shader.ts`、`app/components/shader-background.tsx` |
+| 背景配色/性能（等高线、点阵） | `app/lib/shader.ts`、`app/components/shader-background.tsx` |
 
 `themeColors` 必须和 `app.css` 里的 `--background` 保持一致，否则首屏主题色会和页面底色不一致。
+
+右上角的背景按钮在等高线场（默认）与点阵之间切换，选择保存在浏览器 `localStorage` 的 `background-mode` 中；两个背景共用一套 WebGL 上下文和主题取色。
 
 ### 项目展示
 

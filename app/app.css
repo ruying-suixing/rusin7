@@ -58,6 +58,32 @@
   }
 }
 
+/* WebGL background, shared by the contour field and the dot field. */
+.shader-background {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.shader-background[data-ready] {
+  opacity: 1;
+}
+
+/* The contour field fades into the page at the top and bottom. */
+.shader-background[data-mode="isoline"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12% 45%,
+    transparent 96%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12% 45%,
+    transparent 96%
+  );
+}
+
 /* Shimmer gradient animation for hero title */
 @keyframes shimmer {
   0% {
@@ -111,5 +137,8 @@
   .animate-rise-in,
   .text-shimmer {
     animation: none;
+  }
+  .shader-background {
+    transition: none;
   }
 }
