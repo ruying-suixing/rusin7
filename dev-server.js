@@ -2,6 +2,11 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
+// jiti reads this when its module is first loaded; Tailwind uses it to load
+// tailwind.config.ts. Disable its temp cache before importing Vite so it never
+// tries to write to %TEMP%\node-jiti.
+process.env.JITI_CACHE ??= "false";
+
 // Load local secrets from the git-ignored .env file before Vite starts.
 // Existing shell environment variables take precedence.
 function loadEnvFile(file) {

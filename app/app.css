@@ -23,29 +23,35 @@
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     --ring: 239 84% 67%;
+    --glass-surface: 0 0% 100%;
+    --glass-alpha: 0.36;
+    --glass-border: 240 6% 90%;
     --radius: 0.75rem;
   }
 
   .dark {
     --background: 240 6% 4%;
     --foreground: 0 0% 98%;
-    --card: 240 5% 8%;
+    --card: 240 6% 12%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 5% 8%;
+    --popover: 240 6% 12%;
     --popover-foreground: 0 0% 98%;
-    --primary: 239 84% 67%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 4% 10%;
+    --primary: 239 92% 74%;
+    --primary-foreground: 240 10% 6%;
+    --secondary: 240 4% 14%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 4% 10%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 239 84% 67%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 63% 31%;
+    --muted: 240 4% 14%;
+    --muted-foreground: 240 5% 80%;
+    --accent: 239 92% 74%;
+    --accent-foreground: 240 10% 6%;
+    --destructive: 0 72% 62%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 239 84% 67%;
+    --border: 240 5% 26%;
+    --input: 240 5% 26%;
+    --ring: 239 92% 74%;
+    --glass-surface: 240 6% 12%;
+    --glass-alpha: 0.52;
+    --glass-border: 0 0% 100%;
   }
 }
 
@@ -56,6 +62,139 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+}
+
+@layer components {
+  .glass-card {
+    @apply rounded-lg border text-card-foreground backdrop-blur-xl backdrop-saturate-150 transition-colors;
+    background-color: hsl(var(--glass-surface) / var(--glass-alpha));
+    border-color: hsl(var(--glass-border) / 0.8);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.45),
+      0 10px 30px hsl(var(--background) / 0.22);
+  }
+
+  .glass-card-hover:hover {
+    background-color: hsl(var(--glass-surface) / 0.52);
+    border-color: hsl(var(--primary) / 0.6);
+  }
+
+  .dark .glass-card {
+    background-color: hsl(var(--glass-surface) / var(--glass-alpha));
+    border-color: hsl(var(--glass-border) / 0.15);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.08),
+      0 12px 32px hsl(0 0% 0% / 0.45);
+  }
+
+  .dark .glass-card-hover:hover {
+    background-color: hsl(var(--glass-surface) / 0.68);
+    border-color: hsl(var(--primary) / 0.7);
+  }
+
+  .glass-chip {
+    @apply rounded-full border text-foreground backdrop-blur-md transition-colors;
+    background-color: hsl(var(--glass-surface) / 0.4);
+    border-color: hsl(var(--glass-border) / 0.8);
+  }
+
+  .dark .glass-chip {
+    background-color: hsl(var(--glass-surface) / 0.5);
+    border-color: hsl(var(--glass-border) / 0.15);
+  }
+}
+
+/* Scene anchors: ordinary scrolling keeps native jump targets below the fixed header. */
+.scene {
+  scroll-margin-top: 4.5rem;
+}
+
+.scene-scroll-hint {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.deck-mode):not(.easter-egg-active) {
+    scroll-behavior: smooth;
+  }
+}
+
+/*
+ * Desktop full-screen scene deck (mirrors the scene transitions on liushen.fun).
+ * `deck-mode` is injected before first paint and removed on mobile, with reduced
+ * motion, or when the hero easter egg needs normal document flow.
+ */
+.deck-mode .scene-stage {
+  position: relative;
+  height: calc(var(--scene-count, 4) * 100svh);
+}
+
+.deck-mode .scene-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.deck-mode .scene {
+  --scene-y: 0px;
+  --scene-opacity: 0;
+  --scene-scale: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 4.75rem 1.5rem 2rem;
+  overflow: hidden;
+  scroll-margin-top: 0;
+  opacity: var(--scene-opacity);
+  visibility: hidden;
+  transform: translate3d(0, var(--scene-y), 0) scale(var(--scene-scale));
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.deck-mode .scene:first-child {
+  --scene-opacity: 1;
+  visibility: visible;
+}
+
+/*
+ * The viewport is also a scroll container, so it clips its own padding box.
+ * Bleed it into the section padding and pad the content back in: cards keep the
+ * same layout width, while their scale/translate hover and featured transforms
+ * have room to grow instead of being clipped at the left/top edge.
+ */
+.deck-mode .scene-viewport {
+  --scene-pad-x: 1.25rem;
+  --scene-pad-y: 0.5rem;
+  width: calc(100% + var(--scene-pad-x) * 2);
+  max-width: calc(var(--scene-content-max, 56rem) + var(--scene-pad-x) * 2);
+  max-height: calc(100% + var(--scene-pad-y) * 2);
+  margin: calc(var(--scene-pad-y) * -1) calc(var(--scene-pad-x) * -1);
+  padding: var(--scene-pad-y) var(--scene-pad-x);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.deck-mode .scene-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.deck-mode .scene-viewport > * {
+  flex-shrink: 0;
+}
+
+.deck-mode .scene-scroll-hint {
+  display: flex;
 }
 
 /* WebGL background, shared by the contour field and the dot field. */

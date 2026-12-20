@@ -2,6 +2,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { siteConfig } from "~/config";
 import { useTheme } from "~/hooks/use-theme";
 import { useLanguage } from "~/hooks/use-language";
+import { useSceneNav } from "~/components/scene-deck";
 import type { BackgroundMode } from "~/lib/shader";
 import { Sun, Moon, Languages, LayoutGrid, Waves } from "lucide-react";
 
@@ -16,6 +17,7 @@ export function NavHeader({
 }: NavHeaderProps) {
   const { isDark, toggleTheme } = useTheme();
   const { language, toggleLanguage, t } = useLanguage();
+  const { scenes, activeIndex } = useSceneNav();
   const { scrollY } = useScroll();
 
   // 三个按钮都展示“点击后会切换到的状态”，而不是当前状态。
@@ -61,6 +63,51 @@ export function NavHeader({
         {siteConfig.nav.label[language]}
       </motion.span>
 
+      {/* Section anchors */}
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 justify-center lg:flex">
+        <motion.nav
+          aria-label={t("sceneNavLabel")}
+          className="pointer-events-auto flex items-center gap-0.5"
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 300,
+            damping: 30,
+            delay: 0.55,
+          }}
+        >
+          {scenes.map((scene, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <a
+                key={scene.id}
+                href={`#${scene.id}`}
+                aria-current={isActive ? "location" : undefined}
+                className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                  isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {t(scene.labelKey)}
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    className="absolute inset-x-3 -bottom-0.5 h-[2px] rounded-full bg-primary"
+                    transition={{
+                      type: "spring",
+                      stiffness: 380,
+                      damping: 34,
+                    }}
+                  />
+                )}
+              </a>
+            );
+          })}
+        </motion.nav>
+      </div>
+
       {/* Controls */}
       <motion.div
         className="flex items-center gap-2"
@@ -72,7 +119,7 @@ export function NavHeader({
         <motion.button
           type="button"
           onClick={onToggleBackground}
-          className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/50 px-2.5 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:border-primary/50"
+          className="glass-chip glass-card-hover flex h-8 items-center gap-1.5 px-2.5 text-xs font-medium"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -98,7 +145,7 @@ export function NavHeader({
         {/* Language toggle */}
         <motion.button
           onClick={toggleLanguage}
-          className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/50 px-3 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:border-primary/50"
+          className="glass-chip glass-card-hover flex h-8 items-center gap-1.5 px-3 text-xs font-medium"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -113,7 +160,7 @@ export function NavHeader({
         <motion.button
           type="button"
           onClick={toggleTheme}
-          className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/50 px-2.5 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:border-primary/50"
+          className="glass-chip glass-card-hover flex h-8 items-center gap-1.5 px-2.5 text-xs font-medium"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}

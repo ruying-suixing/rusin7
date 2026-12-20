@@ -2,6 +2,9 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+// Keep Tailwind's jiti loader from writing its transpile cache into %TEMP%.
+process.env.JITI_CACHE ??= "false";
+
 const require = createRequire(import.meta.url);
 const cli = path.join(
   path.dirname(require.resolve("@react-router/dev/package.json")),

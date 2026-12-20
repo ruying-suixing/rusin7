@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.js",
-    "dev": "cross-env NODE_ENV=development node ./dev-server.js",
+    "build": "cross-env JITI_CACHE=false node scripts/build.js",
+    "dev": "cross-env NODE_ENV=development JITI_CACHE=false node ./dev-server.js",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {

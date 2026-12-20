@@ -4,16 +4,16 @@ import {
   Meta,
   Outlet,
   Scripts,
-  ScrollRestoration,
   useRouteLoaderData,
 } from "react-router";
 import { MotionConfig } from "framer-motion";
 
 import type { Route } from "./+types/root";
-import stylesheet from "./app.css?url";
+import "./app.css";
 import { ThemeProvider, themeColors } from "~/hooks/use-theme";
 import { LanguageProvider } from "~/hooks/use-language";
 import { defaultLanguage, htmlLang, parseLanguageCookie } from "~/lib/i18n";
+import { deckMediaQuery } from "~/lib/scenes";
 
 // Runs before first paint to apply the stored or system theme without a flash.
 const themeScript = `(function () {
@@ -28,6 +28,17 @@ const themeScript = `(function () {
   } catch (e) {}
 })()`;
 
+// Runs before first paint so desktop visitors get the scene stage without a
+// flash of the normal document flow. JS-disabled / mobile / reduced-motion
+// visitors keep regular scrolling.
+const deckScript = `(function () {
+  try {
+    if (matchMedia(${JSON.stringify(deckMediaQuery)}).matches) {
+      document.documentElement.classList.add('deck-mode');
+    }
+  } catch (e) {}
+})()`;
+
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
@@ -37,9 +48,8 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Inter:wght@400..700&family=Noto+Sans+SC:wght@400..700&display=swap",
   },
-  { rel: "stylesheet", href: stylesheet },
   { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "icon", href: "/favicon.ico" },
   { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
@@ -70,10 +80,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: deckScript }} />
       </head>
       <body className="min-h-screen">
         {children}
-        <ScrollRestoration />
         <Scripts />
       </body>
     </html>
@@ -110,10 +120,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <h1 className="font-serif text-4xl font-bold">{message}</h1>
+      <h1 className="font-display text-4xl font-bold">{message}</h1>
       <p className="mt-4 text-muted-foreground">{details}</p>
       {stack && (
-        <pre className="mt-8 w-full max-w-2xl overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+        <pre className="glass-card mt-8 w-full max-w-2xl overflow-x-auto p-4 text-sm">
           <code>{stack}</code>
         </pre>
       )}

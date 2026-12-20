@@ -6,8 +6,32 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Noto Sans SC"', "system-ui", "sans-serif"],
-        serif: ['"Noto Serif SC"', "serif"],
+        sans: [
+          '"Inter"',
+          '"Noto Sans SC"',
+          "system-ui",
+          "-apple-system",
+          '"PingFang SC"',
+          '"Microsoft YaHei"',
+          "sans-serif",
+        ],
+        display: [
+          '"Inter"',
+          '"Noto Sans SC"',
+          "system-ui",
+          "-apple-system",
+          '"PingFang SC"',
+          '"Microsoft YaHei"',
+          "sans-serif",
+        ],
+        mono: [
+          '"Geist Mono"',
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
       },
       borderRadius: {
         lg: "var(--radius)",

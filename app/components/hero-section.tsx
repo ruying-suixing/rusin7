@@ -3,7 +3,8 @@ import { motion, useAnimation } from "framer-motion";
 import { siteConfig } from "~/config";
 import { useLanguage } from "~/hooks/use-language";
 import { RiseIn } from "~/components/section-reveal";
-import { Github, Send } from "lucide-react";
+import { DECK_SUSPEND_EVENT } from "~/lib/scenes";
+import { ChevronDown, Github, Send } from "lucide-react";
 
 const shardShapes = [
   { clip: "polygon(0 0, 50% 0, 56% 43%, 0 33%)", center: [25, 19] },
@@ -251,6 +252,14 @@ export function HeroSection() {
     avatarControls.stop();
     avatarControls.set({ rotate: 0, y: 0, scale: 1, opacity: 1 });
 
+    // 整屏舞台下先退回普通文档流：彩蛋的下落和滚动破坏依赖正常页面布局。
+    document.documentElement.classList.add("easter-egg-active");
+    document.documentElement.classList.remove("deck-mode");
+    window.dispatchEvent(new Event(DECK_SUSPEND_EVENT));
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+
     const avatar = avatarRef.current;
     if (!avatar) {
       easterEggActiveRef.current = false;
@@ -377,8 +386,12 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section className="flex min-h-[85vh] flex-col items-center justify-center px-6 py-24">
-      <div className="flex max-w-2xl flex-col items-center gap-6 text-center">
+    <section
+      id="home"
+      data-scene
+      className="scene flex min-h-[85vh] flex-col items-center justify-center px-6 py-24"
+    >
+      <div className="scene-viewport flex w-full max-w-2xl flex-col items-center gap-6 text-center [--scene-content-max:42rem]">
         {/* Avatar */}
         <RiseIn index={0}>
           <motion.img
@@ -398,7 +411,7 @@ export function HeroSection() {
         <RiseIn index={1}>
           <h1
             data-smash-target
-            className="text-shimmer font-serif text-5xl font-bold tracking-tight md:text-6xl"
+            className="text-shimmer font-display text-5xl font-bold tracking-tight md:text-6xl"
           >
             {t("heroName")}
           </h1>
@@ -441,7 +454,7 @@ export function HeroSection() {
             href={siteConfig.github.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"
+            className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
             whileHover={{ y: -3, scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 500, damping: 25 }}
@@ -454,7 +467,7 @@ export function HeroSection() {
             href={siteConfig.telegram.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"
+            className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
             whileHover={{ y: -3, scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 500, damping: 25 }}
@@ -463,6 +476,20 @@ export function HeroSection() {
             <Send className="h-5 w-5" />
           </motion.a>
         </RiseIn>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="scene-scroll-hint absolute bottom-5 left-1/2 -translate-x-1/2 select-none items-center gap-2 whitespace-nowrap text-[11px] font-medium tracking-[0.18em] text-muted-foreground/85"
+      >
+        <span>{t("scrollHint")}</span>
+        <motion.span
+          className="flex"
+          animate={{ y: [0, 4, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <ChevronDown className="h-4 w-4" />
+        </motion.span>
       </div>
     </section>
   );

@@ -21,12 +21,12 @@ function WebsiteIcon({
     : "h-10 w-10 text-xl";
   const tone = highlighted
     ? "border-primary/40 bg-primary/10"
-    : "border-border/70 bg-background/60";
+    : "glass-chip";
 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md border ${size} ${tone}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md ${size} ${tone}`}
     >
       {isImageIcon(icon) ? (
         <img src={icon} alt="" className="h-full w-full object-contain p-1.5" />
@@ -67,10 +67,10 @@ function WebsiteCard({
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`group relative flex h-full flex-col gap-3 overflow-hidden rounded-lg border p-5 backdrop-blur-sm transition-colors ${
+      className={`glass-card group relative flex h-full flex-col gap-3 overflow-hidden p-5 ${
         highlighted
-          ? "border-primary/60 bg-gradient-to-br from-primary/10 via-card/80 to-card/60 shadow-lg shadow-primary/20 ring-1 ring-primary/20 hover:border-primary sm:col-span-2 sm:p-6"
-          : "border-border bg-card/50 hover:border-primary/50 hover:bg-card/80"
+          ? "border-primary/70 bg-gradient-to-br from-primary/12 via-card/45 to-card/25 shadow-xl shadow-primary/20 ring-1 ring-primary/30 hover:border-primary sm:col-span-2 sm:p-6"
+          : "glass-card-hover"
       }`}
       initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
       whileInView={{
@@ -115,7 +115,7 @@ function WebsiteCard({
 
       {/* Description */}
       <p
-        className={`line-clamp-2 leading-relaxed text-muted-foreground ${
+        className={`line-clamp-2 leading-relaxed text-foreground/85 ${
           highlighted ? "text-sm sm:text-base" : "text-sm"
         }`}
       >
@@ -132,29 +132,35 @@ export function WebsitesSection() {
   if (websites.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-4xl px-6 pb-24">
-      <motion.div
-        data-smash-target
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ type: "spring", stiffness: 100, damping: 20 }}
-        className="mb-10 text-center"
-      >
-        <h2 className="font-serif text-3xl font-bold tracking-tight md:text-4xl">
-          {t("websitesTitle")}
-        </h2>
-        <p className="mt-2 text-muted-foreground">{t("websitesSubtitle")}</p>
-      </motion.div>
+    <section
+      id="website"
+      data-scene
+      className="scene mx-auto w-full max-w-4xl px-6 pb-24"
+    >
+      <div className="scene-viewport mx-auto w-full max-w-4xl [--scene-content-max:56rem]">
+        <motion.div
+          data-smash-target
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ type: "spring", stiffness: 100, damping: 20 }}
+          className="mb-10 text-center"
+        >
+          <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            {t("websitesTitle")}
+          </h2>
+          <p className="mt-2 text-muted-foreground">{t("websitesSubtitle")}</p>
+        </motion.div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {websites.map((site, i) => (
-          <WebsiteCard
-            key={`${site.name}-${site.url}`}
-            site={site}
-            index={i}
-          />
-        ))}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {websites.map((site, i) => (
+            <WebsiteCard
+              key={`${site.name}-${site.url}`}
+              site={site}
+              index={i}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );

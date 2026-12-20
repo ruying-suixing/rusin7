@@ -5,6 +5,7 @@ Ikaleio 的个人主页：React Router 7（构建时预渲染，全静态）+ Ta
 - 首页：Hero、GitHub 置顶项目、手动配置的网站、联系方式
 - 中英双语，静态 HTML 默认中文，客户端恢复 cookie 偏好
 - 明暗主题，首屏无闪烁
+- 桌面端整屏翻页（类 liushen.fun 场景过渡），锚点 `#home` / `#project` / `#website` / `#contact` 与顶部导航、右下角进度联动；移动端与 reduced-motion 回退原生滚动
 - WebGL2 等高线 / 点阵背景（默认等高线，移植自 lgzip-clone 首页），右上角可切换，支持 reduced-motion 与移动端降帧
 
 ## 快速开始
@@ -152,6 +153,14 @@ export const siteConfig = {
 
 右上角的背景按钮在等高线场（默认）与点阵之间切换，选择保存在浏览器 `localStorage` 的 `background-mode` 中；两个背景共用一套 WebGL 上下文和主题取色。
 
+### 整屏翻页与锚点
+
+- 桌面端（宽度 ≥ 1024px、高度 ≥ 700px、精确指针、未开启“减少动态效果”）在首帧前给 `<html>` 加上 `deck-mode`，四屏固定在满屏舞台内，按「上移揭开 → 顺流滑动 → 交叠切换」轮换过渡。
+- 滚轮每次翻一屏；支持 `↑` / `↓`、`PageUp` / `PageDown`、`Space` / `Shift+Space`、`Home` / `End`，以及顶部导航和 `#home`、`#project`、`#website`、`#contact` 锚点。翻页结束后会短暂忽略触控板惯性，避免一次手势连翻多屏。
+- 滚轮/键盘/手动 hash 变化通过 `history.replaceState` 同步地址栏 hash，点击导航锚点会新增历史记录，支持浏览器前进/后退；直接访问 `/#project` 或手动修改 hash 会定位到对应屏。内容高于视口时，滚轮先在屏内滚动，到边缘后再翻屏。
+- 移动端、窗口高度不足或 reduced-motion 时退回普通文档流原生滚动，由 `app/components/scene-deck.tsx` 接管锚点平滑滚动与当前屏同步。页面滚动统一由该组件管理，因此 `root.tsx` 不挂载 React Router 的 `ScrollRestoration`。
+- 新增/调整区块时同步更新 `app/lib/scenes.ts` 的 `pageScenes`，并保持各 `<section>` 的 `id`、`data-scene` 顺序一致；项目或网站列表为空时，`_index.tsx` 会自动过滤对应场景。
+
 ### 项目展示
 
 「项目」区自动展示 GitHub 主页上**置顶（pinned）**的仓库。换展示内容只需去 GitHub 主页调整置顶，不用改代码。项目列表在**构建时**抓取并写入静态 HTML，所以调整置顶后需要重新运行 `bun run build` 或重新部署。`siteConfig.projects.cacheTtlMs` 只影响本地开发服务器内的缓存。
@@ -179,12 +188,12 @@ export const siteConfig = {
 ```
 app/
   config.ts             站点身份与链接（唯一配置入口）
-  root.tsx              HTML 骨架、主题预注入、语言 Provider
-  routes/_index.tsx     首页 loader + 页面组装
+  root.tsx              HTML 骨架、主题/整屏模式预注入、语言 Provider
+  routes/_index.tsx     首页 loader + 页面组装 + 场景舞台
   routes.ts             flatRoutes 路由表
-  components/           hero / projects / websites / contact / nav / shader
+  components/           hero / projects / websites / contact / nav / shader / scene-deck
   hooks/                use-theme（localStorage）、use-language（cookie）
-  lib/                  i18n 文案、github.server.ts、shader GLSL
+  lib/                  i18n 文案、scenes 场景与媒体查询、github.server.ts、shader GLSL
 server/app.ts           仅本地开发使用的 Express SSR handler
 dev-server.js           本地开发服务器（自动加载 .env）
 scripts/build.js        构建包装（兼容 Bun + Windows 的预渲染）
