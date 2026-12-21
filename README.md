@@ -7,6 +7,7 @@ Ikaleio 的个人主页：React Router 7（构建时预渲染，全静态）+ Ta
 - 明暗主题，首屏无闪烁
 - 桌面端整屏翻页（类 liushen.fun 场景过渡），锚点 `#home` / `#project` / `#website` / `#contact` 与顶部导航、右下角进度联动；移动端与 reduced-motion 回退原生滚动
 - WebGL2 等高线 / 点阵背景（默认等高线，移植自 lgzip-clone 首页），右上角可切换，支持 reduced-motion 与移动端降帧
+- 联系区底部的肥皂泡掉落效果：到达页面底部时错峰落下、触底回弹并停在底边，离开时挤压缩放，适配明暗主题与移动端
 
 ## 快速开始
 
@@ -179,6 +180,10 @@ export const siteConfig = {
 
 数组留空即隐藏该区块；增删和调整顺序直接改数组，重新构建后生效。当前配置里的几条是示例数据，记得替换成自己的网站。
 
+### 底部泡泡效果
+
+`app/components/footer-bubbles.tsx` 在进入「联系」场景且到达页面底部后，向固定底部层投放一批虹彩肥皂泡：它们错峰从上方落下、轻微摆动、触底回弹并停在底边，离开联系场景（或向上滚离底部）时挤压缩放成薄膜后清理。桌面整屏翻页与移动端原生滚动共用同一套逻辑，`prefers-reduced-motion: reduce` 下不渲染动画。泡泡层只做装饰（`aria-hidden`、`pointer-events: none`），不拦截链接点击或翻页滚轮；外观与高度集中在 `app/app.css` 的 `.bubble-fall-layer` / `.bubble-drop` 中。
+
 ### SEO
 
 页面标题在 `app/routes/_index.tsx` 的 `meta` 中读取 `siteConfig.title[language]`，留空时回退到 `siteConfig.name[language]`；描述由 `siteConfig.name[language]` + 当前语言的 `heroTitle` 拼成。切换语言时，导航栏 label 与标签页标题都会同步更新。站点图标、manifest、字体预连接在 `app/root.tsx` 的 `links` 中。
@@ -191,7 +196,7 @@ app/
   root.tsx              HTML 骨架、主题/整屏模式预注入、语言 Provider
   routes/_index.tsx     首页 loader + 页面组装 + 场景舞台
   routes.ts             flatRoutes 路由表
-  components/           hero / projects / websites / contact / nav / shader / scene-deck
+  components/           hero / projects / websites / contact / nav / shader / scene-deck / footer-bubbles
   hooks/                use-theme（localStorage）、use-language（cookie）
   lib/                  i18n 文案、scenes 场景与媒体查询、github.server.ts、shader GLSL
 server/app.ts           仅本地开发使用的 Express SSR handler

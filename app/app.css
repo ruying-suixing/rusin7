@@ -259,6 +259,154 @@
     0 0 14px hsl(var(--background) / 0.95);
 }
 
+/*
+ * Footer bubbles. The fixed layer sits above the WebGL field but below the
+ * page content; contact-scene activation is handled by FooterBubbles.
+ */
+.bubble-fall-layer {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  height: clamp(10rem, 48svh, 28.75rem);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  contain: layout paint style;
+  isolation: isolate;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%);
+  transition: opacity 420ms ease;
+}
+
+.bubble-fall-layer[data-active="true"] {
+  opacity: 1;
+}
+
+/* A soft pool of colour makes the glass bubbles feel at home on both themes. */
+.bubble-fall-layer::before {
+  content: "";
+  position: absolute;
+  inset: 32% -8% -46%;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at 27% 68%,
+      hsl(var(--primary) / 0.16),
+      transparent 58%
+    ),
+    radial-gradient(ellipse at 78% 72%, hsl(188 95% 72% / 0.11), transparent 60%),
+    radial-gradient(ellipse at 52% 76%, hsl(318 95% 82% / 0.07), transparent 55%);
+  filter: blur(30px);
+}
+
+.bubble-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid hsl(0 0% 100% / 0.58);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 29% 22%,
+      hsl(0 0% 100% / 0.95) 0%,
+      hsl(0 0% 100% / 0.36) 8%,
+      transparent 27%
+    ),
+    radial-gradient(
+      ellipse at 68% 72%,
+      transparent 46%,
+      hsl(var(--bubble-hue, 225) 100% 82% / 0.2) 68%,
+      hsl(0 0% 100% / 0.38) 89%,
+      hsl(var(--bubble-hue, 225) 95% 70% / 0.24) 96%,
+      transparent 100%
+    );
+  box-shadow:
+    inset 2px 2px 4px hsl(0 0% 100% / 0.62),
+    inset -4px -5px 9px hsl(222 82% 48% / 0.24),
+    0 0 1px hsl(0 0% 100% / 0.6),
+    0 14px 28px hsl(230 62% 38% / 0.12);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+.bubble-drop::before {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 19%;
+  width: 13%;
+  height: 26%;
+  border-radius: 50%;
+  background: linear-gradient(
+    150deg,
+    hsl(0 0% 100% / 0.98),
+    hsl(0 0% 100% / 0.7)
+  );
+  opacity: 0.92;
+  filter: blur(0.35px);
+  transform: rotate(35deg);
+}
+
+.bubble-drop::after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  right: 17%;
+  width: 6%;
+  height: 12%;
+  border-radius: 50%;
+  background: hsl(0 0% 100% / 0.72);
+  opacity: 0.8;
+  transform: rotate(-32deg);
+}
+
+/* Thin-film interference around the rim, like a soap bubble catching light. */
+.bubble-sheen {
+  position: absolute;
+  inset: -1px;
+  padding: 1.4px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--bubble-from, 30deg),
+    hsl(0 0% 100% / 0.78),
+    hsl(194 100% 76% / 0.85) 14%,
+    hsl(var(--bubble-hue, 225) 100% 82% / 0.86) 28%,
+    hsl(var(--bubble-hue, 225) 100% 92% / 0.32) 43%,
+    hsl(282 100% 86% / 0.8) 55%,
+    hsl(328 100% 87% / 0.72) 68%,
+    hsl(42 100% 83% / 0.72) 80%,
+    hsl(165 90% 80% / 0.76) 90%,
+    hsl(0 0% 100% / 0.78)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.76;
+  pointer-events: none;
+}
+
+.bubble-drop[data-phase="landed"] .bubble-sheen {
+  animation: bubble-sheen-breathe 4.8s var(--bubble-sheen-delay, 0s) ease-in-out
+    infinite alternate;
+}
+
+@keyframes bubble-sheen-breathe {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0.92;
+  }
+}
+
 /* CSS-only entrance: above-the-fold content stays in the SSR HTML and needs no hydration */
 @keyframes rise-in {
   from {
@@ -276,6 +424,9 @@
   .animate-rise-in,
   .text-shimmer {
     animation: none;
+  }
+  .bubble-fall-layer {
+    display: none;
   }
   .shader-background {
     transition: none;

@@ -12,6 +12,7 @@ import { WebsitesSection } from "~/components/websites-section";
 import { ContactSection } from "~/components/contact-section";
 import { SceneMeter, SceneProvider } from "~/components/scene-deck";
 import { ShaderBackground } from "~/components/shader-background";
+import { FooterBubbles } from "~/components/footer-bubbles";
 import type { BackgroundMode } from "~/lib/shader";
 
 const BACKGROUND_STORAGE_KEY = "background-mode";
@@ -77,6 +78,7 @@ export default function Index() {
   return (
     <SceneProvider scenes={visibleScenes}>
       <ShaderBackground mode={backgroundMode} />
+      <FooterBubbles />
       <NavHeader
         backgroundMode={backgroundMode}
         onToggleBackground={toggleBackgroundMode}
