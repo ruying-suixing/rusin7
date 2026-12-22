@@ -55,6 +55,8 @@ function animateScrollTo(targetY: number, duration: number) {
 
 function createImpactBurst(pageX: number, pageY: number) {
   const burst = document.createElement("div");
+  const nodes: HTMLElement[] = [burst];
+  const timers: Array<ReturnType<typeof setTimeout>> = [];
   Object.assign(burst.style, {
     position: "absolute",
     left: `${pageX}px`,
@@ -94,6 +96,7 @@ function createImpactBurst(pageX: number, pageY: number) {
       zIndex: "9999",
     });
     document.body.appendChild(particle);
+    nodes.push(particle);
     particle.animate(
       [
         { transform: "translate3d(0, 0, 0) scale(1)", opacity: 0.9 },
@@ -104,15 +107,20 @@ function createImpactBurst(pageX: number, pageY: number) {
       ],
       { duration: 520, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }
     );
-    setTimeout(() => particle.remove(), 550);
+    timers.push(setTimeout(() => particle.remove(), 550));
   }
 
-  setTimeout(() => burst.remove(), 450);
+  timers.push(setTimeout(() => burst.remove(), 450));
+
+  return () => {
+    timers.forEach(clearTimeout);
+    nodes.forEach((node) => node.remove());
+  };
 }
 
 function shatterElement(el: HTMLElement, avatarCenterX: number) {
   const rect = el.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return;
+  if (rect.width === 0 || rect.height === 0) return () => {};
 
   const scrollY = window.scrollY;
   const scrollX = window.scrollX;
@@ -189,11 +197,17 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
     );
   });
 
-  createImpactBurst(
+  const cleanupBurst = createImpactBurst(
     impactClientX + scrollX,
     rect.top + scrollY + Math.min(rect.height * 0.35, 28)
   );
-  setTimeout(() => layer.remove(), 1100);
+  const layerTimer = setTimeout(() => layer.remove(), 1100);
+
+  return () => {
+    clearTimeout(layerTimer);
+    layer.remove();
+    cleanupBurst();
+  };
 }
 
 export function HeroSection() {
@@ -210,7 +224,9 @@ export function HeroSection() {
   const [clickCount, setClickCount] = useState(0);
   const [easterEggActive, setEasterEggActive] = useState(false);
   const easterEggActiveRef = useRef(false);
+  const unmountedRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shatterCleanupsRef = useRef<Array<() => void>>([]);
   const avatarRef = useRef<HTMLImageElement>(null);
 
   const handleDoubleClick = async () => {
@@ -234,27 +250,10 @@ export function HeroSection() {
     setIsSpinning(false);
   };
 
-  const handleClick = useCallback(() => {
-    if (easterEggActiveRef.current) return;
-
-    if (clickTimerRef.current) {
-      clearTimeout(clickTimerRef.current);
-    }
-
-    const newCount = clickCount + 1;
-    setClickCount(newCount);
-
-    if (newCount >= 3) {
-      setClickCount(0);
-      triggerEasterEgg();
-    } else {
-      clickTimerRef.current = setTimeout(() => {
-        setClickCount(0);
-      }, 1500);
-    }
-  }, [clickCount]);
-
   const triggerEasterEgg = useCallback(async () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (unmountedRef.current) return;
+
     easterEggActiveRef.current = true;
     setEasterEggActive(true);
     avatarControls.stop();
@@ -331,6 +330,7 @@ export function HeroSection() {
     const maximumScroll = Math.max(pageHeight - window.innerHeight, 0);
 
     for (let index = 0; index < targetGroups.length; index++) {
+      if (unmountedRef.current) return;
       const group = targetGroups[index];
       const targetY = Math.max(
         group.pageTop - avatarStartY - avatarRect.height * 0.72,
@@ -355,10 +355,13 @@ export function HeroSection() {
         }),
         animateScrollTo(targetScroll, duration * 1000),
       ]);
+      if (unmountedRef.current) return;
 
-      group.elements.forEach((element) =>
-        shatterElement(element, avatarCenterX)
-      );
+      group.elements.forEach((element) => {
+        shatterCleanupsRef.current.push(
+          shatterElement(element, avatarCenterX)
+        );
+      });
       impactShake(Math.min(4 + index * 0.45, 7), 230);
       await avatarControls.start({
         scale: [1, 1.07, 0.97, 1],
@@ -368,6 +371,7 @@ export function HeroSection() {
       currentY = targetY;
       await new Promise((resolve) => setTimeout(resolve, 55));
     }
+    if (unmountedRef.current) return;
 
     const exitDistance = totalFallDistance + 420;
     const exitDuration = 0.55;
@@ -387,9 +391,33 @@ export function HeroSection() {
     impactShake(11, 420);
   }, [avatarControls]);
 
+  const handleClick = useCallback(() => {
+    if (easterEggActiveRef.current) return;
+
+    if (clickTimerRef.current) {
+      clearTimeout(clickTimerRef.current);
+    }
+
+    const newCount = clickCount + 1;
+    setClickCount(newCount);
+
+    if (newCount >= 3) {
+      setClickCount(0);
+      triggerEasterEgg();
+    } else {
+      clickTimerRef.current = setTimeout(() => {
+        setClickCount(0);
+      }, 1500);
+    }
+  }, [clickCount, triggerEasterEgg]);
+
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+      shatterCleanupsRef.current.forEach((cleanup) => cleanup());
+      shatterCleanupsRef.current = [];
     };
   }, []);
 

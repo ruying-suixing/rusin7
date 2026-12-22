@@ -144,6 +144,7 @@ export function NavHeader({
 
         {/* Language toggle */}
         <motion.button
+          type="button"
           onClick={toggleLanguage}
           className="glass-chip glass-card-hover flex h-8 items-center gap-1.5 px-3 text-xs font-medium"
           whileHover={{ scale: 1.05 }}

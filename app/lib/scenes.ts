@@ -22,4 +22,4 @@ export const deckMediaQuery =
   "(min-width: 1024px) and (min-height: 700px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 /** 彩蛋开始时通知翻页控制器立即退回普通文档流。 */
-export const DECK_SUSPEND_EVENT = "ikaleio:deck-suspend";
+export const DECK_SUSPEND_EVENT = "rusin:deck-suspend";

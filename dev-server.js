@@ -33,7 +33,14 @@ function loadEnvFile(file) {
 
 loadEnvFile(fileURLToPath(new URL(".env", import.meta.url)));
 
-const PORT = Number.parseInt(process.env.PORT || "3000");
+function parsePort(value) {
+  const raw = value?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return 3000;
+  const port = Number.parseInt(raw, 10);
+  return port >= 1 && port <= 65535 ? port : 3000;
+}
+
+const PORT = parsePort(process.env.PORT);
 
 const app = express();
 app.disable("x-powered-by");

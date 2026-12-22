@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { useLoaderData } from "react-router";
 import { siteConfig } from "~/config";
 import { fetchPinnedRepos } from "~/lib/github.server";
-import { translations } from "~/lib/i18n";
+import { defaultLanguage, translations, type Language } from "~/lib/i18n";
 import { pageScenes } from "~/lib/scenes";
 import { NavHeader } from "~/components/nav-header";
 import { HeroSection } from "~/components/hero-section";
@@ -16,16 +16,29 @@ import { FooterBubbles } from "~/components/footer-bubbles";
 import type { BackgroundMode } from "~/lib/shader";
 
 const BACKGROUND_STORAGE_KEY = "background-mode";
+const SITE_URL = "https://www.rusin7.com/";
 
 export function meta({ matches }: Route.MetaArgs) {
-  const { language } = matches[0].data;
+  const rootData = matches[0]?.data as { language?: unknown } | undefined;
+  const language: Language =
+    rootData?.language === "zh" || rootData?.language === "en"
+      ? rootData.language
+      : defaultLanguage;
   const siteName = siteConfig.name[language];
+  const title = siteConfig.title[language] || siteName;
+  const description = `${siteName} - ${translations[language].heroTitle}`;
+  const ogImage = new URL(siteConfig.avatar, SITE_URL).href;
+
   return [
-    { title: siteConfig.title[language] || siteName },
-    {
-      name: "description",
-      content: `${siteName} - ${translations[language].heroTitle}`,
-    },
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: SITE_URL },
+    { property: "og:image", content: ogImage },
+    { name: "twitter:card", content: "summary" },
+    { tagName: "link", rel: "canonical", href: SITE_URL },
   ];
 }
 

@@ -1,12 +1,12 @@
-# ikaleio-homepage
+# rusin7 · 如形の小站
 
-Ikaleio 的个人主页：React Router 7（构建时预渲染，全静态）+ Tailwind CSS + framer-motion，部署在 Vercel。
+如形（Rusin）的个人主页：React Router 7（构建时预渲染，全静态）+ Tailwind CSS + framer-motion + WebGL2 背景，部署在 Vercel。
 
 - 首页：Hero、GitHub 置顶项目、手动配置的网站、联系方式
 - 中英双语，静态 HTML 默认中文，客户端恢复 cookie 偏好
 - 明暗主题，首屏无闪烁
 - 桌面端整屏翻页（类 liushen.fun 场景过渡），锚点 `#home` / `#project` / `#website` / `#contact` 与顶部导航、右下角进度联动；移动端与 reduced-motion 回退原生滚动
-- WebGL2 等高线 / 点阵背景（默认等高线，移植自 lgzip-clone 首页），右上角可切换，支持 reduced-motion 与移动端降帧
+- WebGL2 点阵 / 等高线背景（默认点阵，移植自 lgzip-clone 首页），右上角可切换，支持 reduced-motion 与移动端降帧
 - 联系区底部的肥皂泡掉落效果：到达页面底部时错峰落下、触底回弹并停在底边，离开时挤压缩放，适配明暗主题与移动端
 
 ## 快速开始
@@ -77,6 +77,8 @@ bun run build      # 预渲染首页并生成全静态 .vercel/output
 
 > `bun run build` 通过 `scripts/build.js` 调用 React Router CLI，并优先使用 Bun 运行。原因：Node 24 在 Windows 上预渲染结束后退出时偶发 libuv 断言崩溃（`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`），换用 Bun 运行可稳定通过。因此构建机需要安装 Bun。
 
+`.github/workflows/ci.yml` 在 `push` / `pull_request` 时安装 Bun，并依次执行 `bun install --frozen-lockfile`、`bun run typecheck` 和 `bun run build`。CI 不配置 `GITHUB_TOKEN`，构建会跳过「项目」区，其他内容不受影响。
+
 ## 站点配置
 
 ### 身份与链接：`app/config.ts`
@@ -96,7 +98,7 @@ export const siteConfig = {
   // 浏览器标签页标题，按语言各配一份；留空则回退到 name
   title: {
     zh: "如形の小站",
-    en: "Rusin's space",
+    en: "Rusin's home",
   },
   nav: {
     // 左上角导航栏文字，按语言各配一份；可以和 name 不同
@@ -160,7 +162,7 @@ export const siteConfig = {
 
 `themeColors` 必须和 `app.css` 里的 `--background` 保持一致，否则首屏主题色会和页面底色不一致。
 
-右上角的背景按钮在等高线场（默认）与点阵之间切换，选择保存在浏览器 `localStorage` 的 `background-mode` 中；两个背景共用一套 WebGL 上下文和主题取色。
+右上角的背景按钮在点阵（默认）与等高线场之间切换，选择保存在浏览器 `localStorage` 的 `background-mode` 中；两个背景共用一套 WebGL 上下文和主题取色。
 
 ### 整屏翻页与锚点
 
@@ -181,12 +183,14 @@ export const siteConfig = {
 | 字段 | 说明 |
 | --- | --- |
 | `icon` | emoji / 文字，或以 `http(s)://`、`/`、`data:` 开头的图片地址 |
-| `name` | 站名 |
-| `description` | 简介 |
+| `name` | 站名；`string` 对所有语言通用，`{ zh, en }` 随界面语言切换 |
+| `description` | 简介，格式同 `name` |
 | `url` | 卡片点击后打开的网址 |
-| `recommended` | 可选；为 `true` 时卡片突出显示、放大并跨两列 |
+| `recommended` | 可选；为 `true` 时卡片突出显示、放大，并在平板/桌面端跨两列 |
 
-数组留空即隐藏该区块；增删和调整顺序直接改数组，重新构建后生效。当前配置里的几条是示例数据，记得替换成自己的网站。
+`name` 和 `description` 都支持字符串或 `{ zh, en }` 双语对象；现有站点均提供中英两套文案。网站区在 `sm` 为 2 列、`lg` 为 6 列轨道：推荐卡各跨 3 列、两张并排占满一行，普通卡各跨 2 列、三张并排占满一行；最后一行数量不足时自动居中。favicon 加载失败时会回退为站名首字（无文字时显示通用图标）。
+
+数组留空即隐藏该区块；增删和调整顺序直接改数组，重新构建后生效。
 
 ### 底部泡泡效果
 
@@ -194,7 +198,7 @@ export const siteConfig = {
 
 ### SEO
 
-页面标题在 `app/routes/_index.tsx` 的 `meta` 中读取 `siteConfig.title[language]`，留空时回退到 `siteConfig.name[language]`；描述由 `siteConfig.name[language]` + 当前语言的 `heroTitle` 拼成。切换语言时，导航栏 label 与标签页标题都会同步更新。站点图标、manifest、字体预连接在 `app/root.tsx` 的 `links` 中。
+页面标题在 `app/routes/_index.tsx` 的 `meta` 中读取 `siteConfig.title[language]`，留空时回退到 `siteConfig.name[language]`；描述由 `siteConfig.name[language]` + 当前语言的 `heroTitle` 拼成。同时输出 Open Graph（`og:title`、`og:description`、`og:type`、`og:url`、`og:image`）、`twitter:card` 与 `canonical` 链接；站点地址固定为 `https://www.rusin7.com/`，`og:image` 使用该域名下的头像绝对地址。切换语言时，导航栏 label 与标签页标题都会同步更新。站点图标、manifest、字体预连接在 `app/root.tsx` 的 `links` 中。
 
 ## 项目结构
 
@@ -214,6 +218,7 @@ react-router.config.ts  预渲染配置（prerender: ["/"]）
 vercel/
   prepare.js            生成全静态 .vercel/output（不包含 functions）
   output/config.json    Build Output API 静态路由
+.github/workflows/ci.yml  类型检查与构建 CI
 ```
 
 新增页面：在 `app/routes/` 下创建文件即可，`flatRoutes()` 会自动注册。

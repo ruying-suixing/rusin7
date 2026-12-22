@@ -14,48 +14,63 @@ export interface LocalizedText {
 export interface WebsiteItem {
   /** emoji / 文字，或以 http(s)://、/、data: 开头的图片地址 */
   icon: string;
-  /** 站名 */
-  name: string;
-  /** 简介 */
-  description: string;
+  /** 站名；字符串对所有语言通用，LocalizedText 会随界面语言切换 */
+  name: string | LocalizedText;
+  /** 简介；字符串对所有语言通用，LocalizedText 会随界面语言切换 */
+  description: string | LocalizedText;
   /** 点击卡片时打开的网址 */
   url: string;
   /** true 时突出显示并放大 */
   recommended?: boolean;
 }
 
-// 手动配置的网站列表。下面是示例数据，请替换成自己的网站。
+// 手动配置的网站列表。
 const websites: WebsiteItem[] = [
   {
     icon: "https://blog.rusin7.com/favicon.ico",
-    name: "如形の博客",
-    description: "我的博客，主题改自 axi。",
+    name: { zh: "如形の博客", en: "Rusin's Blog" },
+    description: {
+      zh: "我的博客，主题改自 axi。",
+      en: "My blog, with a theme adapted from axi.",
+    },
     url: "https://blog.rusin7.com",
     recommended: true,
   },
   {
     icon: "https://note.rusin7.com/favicon.ico",
-    name: "如形の笔记",
-    description: "真正随心记笔记的网站，开源，由团队开发。",
+    name: { zh: "如形の笔记", en: "Rusin's Notes" },
+    description: {
+      zh: "真正随心记笔记的网站，开源，由团队开发。",
+      en: "A truly free-form note-taking site, open source and built by a team.",
+    },
     url: "https://note.rusin7.com",
     recommended: true,
   },
   {
     icon: "https://statu.rusin7.com/favicon.ico",
-    name: "检测 - 如形の小站",
-    description: "前端展示部分站点运行情况，这个主页也在这里检测。",
+    name: { zh: "检测 - 如形の小站", en: "Status" },
+    description: {
+      zh: "前端展示部分站点运行情况，这个主页也在这里检测。",
+      en: "Status of some of my sites, including this one.",
+    },
     url: "https://statu.rusin7.com",
   },
   {
     icon: "https://board.rusin7.com/favicon.ico",
-    name: "绘画 - 如形の小站",
-    description: "用于打草稿。",
+    name: { zh: "绘画 - 如形の小站", en: "Drawing Board" },
+    description: {
+      zh: "用于打草稿。",
+      en: "A quick drawing board for rough sketches.",
+    },
     url: "https://board.rusin7.com/",
   },
   {
     icon: "https://cover.rusin7.com/favicon.svg",
-    name: "封面 - 如形の小站",
-    description: "为你的文章制作精美封面。",
+    name: { zh: "封面 - 如形の小站", en: "Cover Maker" },
+    description: {
+      zh: "为你的文章制作精美封面。",
+      en: "Polished cover images for your articles.",
+    },
     url: "https://cover.rusin7.com/",
   }
 ];

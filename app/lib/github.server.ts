@@ -18,7 +18,7 @@ interface PinnedReposResponse {
           url: string;
           stargazerCount: number;
           primaryLanguage: GitHubRepo["language"];
-        }>;
+        } | null>;
       };
     } | null;
   };
@@ -62,8 +62,9 @@ export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "User-Agent": "ikaleio-homepage",
+        "User-Agent": "rusin7-homepage",
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         query: PINNED_REPOS_QUERY,
         variables: {
@@ -84,13 +85,15 @@ export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
       return [];
     }
 
-    const repos = data.user.pinnedItems.nodes.map((repo) => ({
-      name: repo.name,
-      description: repo.description,
-      url: repo.url,
-      stars: repo.stargazerCount,
-      language: repo.primaryLanguage,
-    }));
+    const repos = data.user.pinnedItems.nodes
+      .filter((repo) => repo !== null)
+      .map((repo) => ({
+        name: repo.name,
+        description: repo.description,
+        url: repo.url,
+        stars: repo.stargazerCount,
+        language: repo.primaryLanguage,
+      }));
     cache = {
       repos,
       expiresAt: Date.now() + siteConfig.projects.cacheTtlMs,

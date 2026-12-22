@@ -70,6 +70,107 @@ function createProgram(
   return program;
 }
 
+interface ShaderResources {
+  contourProgram: WebGLProgram;
+  dotsProgram: WebGLProgram;
+  buffer: WebGLBuffer;
+  contourUniforms: {
+    resolution: WebGLUniformLocation | null;
+    mouse: WebGLUniformLocation | null;
+    spotlight: WebGLUniformLocation | null;
+    time: WebGLUniformLocation | null;
+    dpr: WebGLUniformLocation | null;
+    intensity: WebGLUniformLocation | null;
+    focus: WebGLUniformLocation | null;
+    calm: WebGLUniformLocation | null;
+    ink: WebGLUniformLocation | null;
+    brand: WebGLUniformLocation | null;
+  };
+  dotUniforms: {
+    resolution: WebGLUniformLocation | null;
+    mouse: WebGLUniformLocation | null;
+    spotlight: WebGLUniformLocation | null;
+    time: WebGLUniformLocation | null;
+    darkMode: WebGLUniformLocation | null;
+    scroll: WebGLUniformLocation | null;
+    ink: WebGLUniformLocation | null;
+    brand: WebGLUniformLocation | null;
+    background: WebGLUniformLocation | null;
+  };
+}
+
+/** 创建（或恢复上下文后重建）着色器、顶点缓冲与 uniform 位置。 */
+function createResources(gl: WebGL2RenderingContext): ShaderResources | null {
+  const contourProgram = createProgram(gl, isolineFragmentShader);
+  const dotsProgram = createProgram(gl, dotsFragmentShader);
+  if (!contourProgram || !dotsProgram) {
+    if (contourProgram) gl.deleteProgram(contourProgram);
+    if (dotsProgram) gl.deleteProgram(dotsProgram);
+    return null;
+  }
+
+  // Full-screen triangle, one vertex shader call covers the viewport
+  const buffer = gl.createBuffer();
+  if (!buffer) {
+    gl.deleteProgram(contourProgram);
+    gl.deleteProgram(dotsProgram);
+    return null;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 3, -1, -1, 3]),
+    gl.STATIC_DRAW
+  );
+
+  function bindPosition(program: WebGLProgram) {
+    gl.useProgram(program);
+    const posAttr = gl.getAttribLocation(program, "a_position");
+    if (posAttr < 0) return;
+    gl.enableVertexAttribArray(posAttr);
+    gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 0, 0);
+  }
+  bindPosition(contourProgram);
+  bindPosition(dotsProgram);
+
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  gl.clearColor(0, 0, 0, 0);
+
+  // Uniforms: contour field
+  const contourUniforms = {
+    resolution: gl.getUniformLocation(contourProgram, "u_resolution"),
+    mouse: gl.getUniformLocation(contourProgram, "u_mouse"),
+    spotlight: gl.getUniformLocation(contourProgram, "u_spotlight"),
+    time: gl.getUniformLocation(contourProgram, "u_time"),
+    dpr: gl.getUniformLocation(contourProgram, "u_dpr"),
+    intensity: gl.getUniformLocation(contourProgram, "u_intensity"),
+    focus: gl.getUniformLocation(contourProgram, "u_focus"),
+    calm: gl.getUniformLocation(contourProgram, "u_calm"),
+    ink: gl.getUniformLocation(contourProgram, "u_ink"),
+    brand: gl.getUniformLocation(contourProgram, "u_brand"),
+  };
+  gl.useProgram(contourProgram);
+  gl.uniform1f(contourUniforms.intensity, FIELD_INTENSITY);
+  gl.uniform2f(contourUniforms.focus, FIELD_FOCUS[0], FIELD_FOCUS[1]);
+  gl.uniform1f(contourUniforms.calm, FIELD_CALM);
+
+  // Uniforms: dot field
+  const dotUniforms = {
+    resolution: gl.getUniformLocation(dotsProgram, "u_resolution"),
+    mouse: gl.getUniformLocation(dotsProgram, "u_mouse"),
+    spotlight: gl.getUniformLocation(dotsProgram, "u_spotlight"),
+    time: gl.getUniformLocation(dotsProgram, "u_time"),
+    darkMode: gl.getUniformLocation(dotsProgram, "u_darkMode"),
+    scroll: gl.getUniformLocation(dotsProgram, "u_scroll"),
+    ink: gl.getUniformLocation(dotsProgram, "u_ink"),
+    brand: gl.getUniformLocation(dotsProgram, "u_brand"),
+    background: gl.getUniformLocation(dotsProgram, "u_background"),
+  };
+
+  return { contourProgram, dotsProgram, buffer, contourUniforms, dotUniforms };
+}
+
 /** app.css 里的主题变量是 HSL 三个分量（如 `240 6% 10%`），补上 hsl() 才能交给画布解析。 */
 function resolveCssColor(value: string) {
   const raw = value.trim();
@@ -121,67 +222,10 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
     const canvas = canvasElement;
     const gl = context;
 
-    const contourProgram = createProgram(gl, isolineFragmentShader);
-    const dotsProgram = createProgram(gl, dotsFragmentShader);
-    if (!contourProgram || !dotsProgram) {
-      if (contourProgram) gl.deleteProgram(contourProgram);
-      if (dotsProgram) gl.deleteProgram(dotsProgram);
-      return;
-    }
-
-    // Full-screen triangle, one vertex shader call covers the viewport
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW
-    );
-
-    function bindPosition(program: WebGLProgram) {
-      gl.useProgram(program);
-      const posAttr = gl.getAttribLocation(program, "a_position");
-      if (posAttr < 0) return;
-      gl.enableVertexAttribArray(posAttr);
-      gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 0, 0);
-    }
-    bindPosition(contourProgram);
-    bindPosition(dotsProgram);
-
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DEPTH_TEST);
-    gl.clearColor(0, 0, 0, 0);
-
-    // Uniforms: contour field
-    const cu = {
-      resolution: gl.getUniformLocation(contourProgram, "u_resolution"),
-      mouse: gl.getUniformLocation(contourProgram, "u_mouse"),
-      spotlight: gl.getUniformLocation(contourProgram, "u_spotlight"),
-      time: gl.getUniformLocation(contourProgram, "u_time"),
-      dpr: gl.getUniformLocation(contourProgram, "u_dpr"),
-      intensity: gl.getUniformLocation(contourProgram, "u_intensity"),
-      focus: gl.getUniformLocation(contourProgram, "u_focus"),
-      calm: gl.getUniformLocation(contourProgram, "u_calm"),
-      ink: gl.getUniformLocation(contourProgram, "u_ink"),
-      brand: gl.getUniformLocation(contourProgram, "u_brand"),
-    };
-    gl.useProgram(contourProgram);
-    gl.uniform1f(cu.intensity, FIELD_INTENSITY);
-    gl.uniform2f(cu.focus, FIELD_FOCUS[0], FIELD_FOCUS[1]);
-    gl.uniform1f(cu.calm, FIELD_CALM);
-
-    // Uniforms: dot field
-    const du = {
-      resolution: gl.getUniformLocation(dotsProgram, "u_resolution"),
-      mouse: gl.getUniformLocation(dotsProgram, "u_mouse"),
-      spotlight: gl.getUniformLocation(dotsProgram, "u_spotlight"),
-      time: gl.getUniformLocation(dotsProgram, "u_time"),
-      darkMode: gl.getUniformLocation(dotsProgram, "u_darkMode"),
-      scroll: gl.getUniformLocation(dotsProgram, "u_scroll"),
-      ink: gl.getUniformLocation(dotsProgram, "u_ink"),
-      brand: gl.getUniformLocation(dotsProgram, "u_brand"),
-      background: gl.getUniformLocation(dotsProgram, "u_background"),
-    };
+    let contextLost = gl.isContextLost();
+    let resources: ShaderResources | null = contextLost
+      ? null
+      : createResources(gl);
 
     // State
     const coarseQuery = window.matchMedia("(pointer: coarse)");
@@ -217,7 +261,13 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
       .createElement("canvas")
       .getContext("2d", { willReadFrequently: true });
     function syncColors() {
-      if (!colorProbe) return;
+      if (!colorProbe || contextLost || !resources) return;
+      const {
+        contourProgram,
+        dotsProgram,
+        contourUniforms: cu,
+        dotUniforms: du,
+      } = resources;
       const styles = getComputedStyle(document.documentElement);
       const ink = readColor(
         colorProbe,
@@ -258,6 +308,14 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
     }
 
     function draw(now: number) {
+      if (contextLost || !resources) return;
+      const {
+        contourProgram,
+        dotsProgram,
+        contourUniforms: cu,
+        dotUniforms: du,
+      } = resources;
+
       const dt = Math.min(0.1, Math.max(0, (now - lastDrawAt) / 1000));
       lastDrawAt = now;
       if (!reduceMotion) elapsed += dt;
@@ -292,12 +350,22 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
     redrawRef.current = () => draw(performance.now());
 
     function schedule() {
-      if (frameId || reduceMotion || !isVisible || document.hidden) return;
+      if (
+        frameId ||
+        reduceMotion ||
+        !isVisible ||
+        document.hidden ||
+        contextLost ||
+        !resources
+      ) {
+        return;
+      }
       frameId = requestAnimationFrame(tick);
     }
 
     function tick(now: number) {
       frameId = 0;
+      if (contextLost || !resources) return;
       const fps = coarseQuery.matches ? 24 : 40;
       if (now - lastFrameAt >= 1000 / fps) {
         draw(now);
@@ -352,6 +420,31 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
       }
     }
 
+    function onContextLost(event: Event) {
+      event.preventDefault();
+      contextLost = true;
+      resources = null;
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0;
+      canvas.removeAttribute("data-ready");
+    }
+
+    function onContextRestored() {
+      if (gl.isContextLost()) return;
+      contextLost = false;
+      resources = createResources(gl);
+      if (!resources) {
+        canvas.removeAttribute("data-ready");
+        return;
+      }
+      syncColors();
+      resize();
+      lastDrawAt = performance.now();
+      lastFrameAt = lastDrawAt;
+      draw(lastDrawAt);
+      schedule();
+    }
+
     // Observers
     const resizeObserver = new ResizeObserver(onResize);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
@@ -380,6 +473,8 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("scroll", onScroll, { passive: true });
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
 
     syncColors();
     onScroll();
@@ -399,11 +494,16 @@ export function ShaderBackground({ mode }: { mode: BackgroundMode }) {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("scroll", onScroll);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       redrawRef.current = null;
       spotlightSetter = null;
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(contourProgram);
-      gl.deleteProgram(dotsProgram);
+      if (resources && !contextLost) {
+        gl.deleteBuffer(resources.buffer);
+        gl.deleteProgram(resources.contourProgram);
+        gl.deleteProgram(resources.dotsProgram);
+      }
+      resources = null;
     };
   }, []);
 

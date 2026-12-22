@@ -14,8 +14,6 @@ const cli = path.join(
 function run(runtime, args) {
   const result = spawnSync(runtime, args, {
     stdio: "inherit",
-    // `bun` on Windows is a .exe on PATH, which needs a shell to resolve.
-    shell: runtime === "bun",
   });
   if (result.error?.code === "ENOENT") return null;
   if (result.error) throw result.error;

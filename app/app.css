@@ -173,7 +173,7 @@
  */
 .deck-mode .scene-viewport {
   --scene-pad-x: 1.25rem;
-  --scene-pad-y: 0.5rem;
+  --scene-pad-y: 1rem;
   width: calc(100% + var(--scene-pad-x) * 2);
   max-width: calc(var(--scene-content-max, 56rem) + var(--scene-pad-x) * 2);
   max-height: calc(100% + var(--scene-pad-y) * 2);

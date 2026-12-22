@@ -34,8 +34,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("dark");
 
   useEffect(() => {
-    const stored = localStorage.getItem("theme") as Theme | null;
-    if (stored && (stored === "light" || stored === "dark")) {
+    let stored: Theme | null = null;
+    try {
+      const value = localStorage.getItem("theme");
+      stored = value === "light" || value === "dark" ? value : null;
+    } catch {
+      // 隐私模式或受限 iframe 下存储不可用时，退回系统偏好
+    }
+    if (stored) {
       setThemeState(stored);
       applyTheme(stored);
     } else {
@@ -49,7 +55,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
-    localStorage.setItem("theme", t);
+    try {
+      localStorage.setItem("theme", t);
+    } catch {
+      // 无法持久化时仍允许本次会话切换
+    }
     applyTheme(t);
   }, []);
 
