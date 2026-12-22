@@ -1,23 +1,41 @@
 import { motion } from "framer-motion";
-import { siteConfig } from "~/config";
+import { isAccountConfigured, siteConfig } from "~/config";
 import { useLanguage } from "~/hooks/use-language";
 import { SectionReveal, RevealItem } from "~/components/section-reveal";
+import { LuoguIcon } from "~/components/luogu-icon";
 import { Github, Send, Mail } from "lucide-react";
 
 export function ContactSection() {
   const { t } = useLanguage();
 
   const links = [
-    {
-      icon: Github,
-      label: t("contactGithub"),
-      href: siteConfig.github.url,
-    },
-    {
-      icon: Send,
-      label: t("contactTelegram"),
-      href: siteConfig.telegram.url,
-    },
+    ...(isAccountConfigured(siteConfig.github.username)
+      ? [
+          {
+            icon: Github,
+            label: t("contactGithub"),
+            href: siteConfig.github.url,
+          },
+        ]
+      : []),
+    ...(isAccountConfigured(siteConfig.luogu.uid)
+      ? [
+          {
+            icon: LuoguIcon,
+            label: t("contactLuogu"),
+            href: siteConfig.luogu.url,
+          },
+        ]
+      : []),
+    ...(isAccountConfigured(siteConfig.telegram.handle)
+      ? [
+          {
+            icon: Send,
+            label: t("contactTelegram"),
+            href: siteConfig.telegram.url,
+          },
+        ]
+      : []),
     {
       icon: Mail,
       label: t("contactEmail"),

@@ -1,4 +1,4 @@
-import { siteConfig } from "~/config";
+import { isAccountConfigured, siteConfig } from "~/config";
 
 export interface GitHubRepo {
   name: string;
@@ -47,6 +47,7 @@ let cache: { repos: GitHubRepo[]; expiresAt: number } | null = null;
 
 // Mirrors the repositories pinned on the GitHub profile, so curation happens on GitHub.
 export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
+  if (!isAccountConfigured(siteConfig.github.username)) return [];
   if (cache && cache.expiresAt > Date.now()) return cache.repos;
 
   const token = process.env.GITHUB_TOKEN;
@@ -66,7 +67,7 @@ export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
       body: JSON.stringify({
         query: PINNED_REPOS_QUERY,
         variables: {
-          login: siteConfig.github.username,
+          login: siteConfig.github.username.trim(),
           limit: siteConfig.projects.limit,
         },
       }),

@@ -1,5 +1,9 @@
 const githubUsername = "ruying-suixing";
 const telegramHandle = "";
+const luoguUID = "1620655";
+
+/** 顶部账号标识是否已填写；空字符串或纯空白都视为未配置。 */
+export const isAccountConfigured = (value: string) => value.trim().length > 0;
 
 /** 需要跟随界面语言切换的文案 */
 export interface LocalizedText {
@@ -84,6 +88,10 @@ export const siteConfig = {
   telegram: {
     handle: telegramHandle,
     url: `https://t.me/${telegramHandle}`,
+  },
+  luogu: {
+    uid: luoguUID,
+    url: `https://www.luogu.com.cn/user/${luoguUID}`,
   },
   projects: {
     limit: 6,

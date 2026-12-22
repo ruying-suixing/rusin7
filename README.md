@@ -81,11 +81,12 @@ bun run build      # 预渲染首页并生成全静态 .vercel/output
 
 ### 身份与链接：`app/config.ts`
 
-站点名称、邮箱、头像、GitHub、Telegram 和项目展示参数都集中在这里，组件和 GitHub 请求都从该文件读取：
+站点名称、邮箱、头像、GitHub、Telegram、洛谷和项目展示参数都集中在这里，组件和 GitHub 请求都从该文件读取：
 
 ```ts
 const githubUsername = "ruying-suixing";
 const telegramHandle = "";
+const luoguUID = "1620655";
 
 export const siteConfig = {
   name: {
@@ -114,6 +115,10 @@ export const siteConfig = {
     handle: telegramHandle,
     url: `https://t.me/${telegramHandle}`,
   },
+  luogu: {
+    uid: luoguUID,
+    url: `https://www.luogu.com.cn/user/${luoguUID}`,
+  },
   projects: {
     limit: 6,
     cacheTtlMs: 60 * 60 * 1000,
@@ -131,11 +136,14 @@ export const siteConfig = {
 | `nav.label.zh` / `nav.label.en` | 左上角导航栏文字（随语言切换） | — |
 | `email` | 联系区邮箱链接 | — |
 | `avatar` | Hero 头像 | 替换 `public/images/avatar.jpg` |
-| `github.username` | GitHub 链接 + 置顶仓库查询 | — |
-| `telegram.handle` | Telegram 链接 | — |
+| `githubUsername` / `github.username` | 顶部社交栏与联系区的 GitHub 链接 + 置顶仓库查询 | — |
+| `telegramHandle` / `telegram.handle` | 顶部社交栏与联系区的 Telegram 链接 | — |
+| `luoguUID` / `luogu.uid` | 顶部社交栏与联系区的洛谷链接 | — |
 | `projects.limit` | 最多展示几个置顶仓库 | — |
 | `projects.cacheTtlMs` | 服务端内存缓存时长 | — |
 | `websites` | 「网站」区卡片（含推荐高亮） | — |
+
+`githubUsername`、`telegramHandle`、`luoguUID` 任一为空字符串（或仅含空白）时，顶部社交栏与底部联系区都会同步隐藏对应入口；全部为空时顶部社交栏整行收起。邮箱入口不受此设置影响。
 
 ### 文案：`app/lib/i18n.ts`
 
@@ -196,7 +204,7 @@ app/
   root.tsx              HTML 骨架、主题/整屏模式预注入、语言 Provider
   routes/_index.tsx     首页 loader + 页面组装 + 场景舞台
   routes.ts             flatRoutes 路由表
-  components/           hero / projects / websites / contact / nav / shader / scene-deck / footer-bubbles
+  components/           hero / projects / websites / contact / nav / luogu-icon / shader / scene-deck / footer-bubbles
   hooks/                use-theme（localStorage）、use-language（cookie）
   lib/                  i18n 文案、scenes 场景与媒体查询、github.server.ts、shader GLSL
 server/app.ts           仅本地开发使用的 Express SSR handler

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useAnimation } from "framer-motion";
-import { siteConfig } from "~/config";
+import { isAccountConfigured, siteConfig } from "~/config";
 import { useLanguage } from "~/hooks/use-language";
 import { RiseIn } from "~/components/section-reveal";
+import { LuoguIcon } from "~/components/luogu-icon";
 import { DECK_SUSPEND_EVENT } from "~/lib/scenes";
 import { ChevronDown, Github, Send } from "lucide-react";
 
@@ -197,6 +198,13 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
 
 export function HeroSection() {
   const { t } = useLanguage();
+  const socialLinks = {
+    github: isAccountConfigured(siteConfig.github.username),
+    luogu: isAccountConfigured(siteConfig.luogu.uid),
+    telegram: isAccountConfigured(siteConfig.telegram.handle),
+  };
+  const hasSocialLinks =
+    socialLinks.github || socialLinks.luogu || socialLinks.telegram;
   const avatarControls = useAnimation();
   const [isSpinning, setIsSpinning] = useState(false);
   const [clickCount, setClickCount] = useState(0);
@@ -448,34 +456,55 @@ export function HeroSection() {
         </RiseIn>
 
         {/* Social icons */}
-        <RiseIn index={5} className="flex gap-3 pt-2">
-          <motion.a
-            data-smash-target
-            href={siteConfig.github.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
-            whileHover={{ y: -3, scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-            aria-label="GitHub"
-          >
-            <Github className="h-5 w-5" />
-          </motion.a>
-          <motion.a
-            data-smash-target
-            href={siteConfig.telegram.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
-            whileHover={{ y: -3, scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-            aria-label="Telegram"
-          >
-            <Send className="h-5 w-5" />
-          </motion.a>
-        </RiseIn>
+        {hasSocialLinks && (
+          <RiseIn index={5} className="flex gap-3 pt-2">
+            {socialLinks.github && (
+              <motion.a
+                data-smash-target
+                href={siteConfig.github.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
+                whileHover={{ y: -3, scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                aria-label="GitHub"
+              >
+                <Github className="h-5 w-5" />
+              </motion.a>
+            )}
+            {socialLinks.luogu && (
+              <motion.a
+                data-smash-target
+                href={siteConfig.luogu.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
+                whileHover={{ y: -3, scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                aria-label={t("contactLuogu")}
+              >
+                <LuoguIcon className="h-5 w-5" />
+              </motion.a>
+            )}
+            {socialLinks.telegram && (
+              <motion.a
+                data-smash-target
+                href={siteConfig.telegram.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-chip glass-card-hover flex h-10 w-10 items-center justify-center hover:text-primary"
+                whileHover={{ y: -3, scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                aria-label="Telegram"
+              >
+                <Send className="h-5 w-5" />
+              </motion.a>
+            )}
+          </RiseIn>
+        )}
       </div>
 
       <div
